@@ -1,7 +1,10 @@
-// swift-tools-version:6.0
+// swift-tools-version:6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
+
+// No MainActor default isolation: it would change the isolation of the public API.
+let swiftSettings: [SwiftSetting] = [.treatAllWarnings(as: .error)]
 
 let package = Package(
     name: "MisoDefaultsWrapper",
@@ -24,10 +27,12 @@ let package = Package(
         // Targets can depend on other targets in this package, and on products in packages which this package depends on.
         .target(
             name: "MisoDefaultsWrapper",
-            dependencies: []),
+            dependencies: [],
+            swiftSettings: swiftSettings),
         .testTarget(
             name: "MisoDefaultsWrapperTests",
-            dependencies: ["MisoDefaultsWrapper"])
+            dependencies: ["MisoDefaultsWrapper"],
+            swiftSettings: swiftSettings)
     ],
     swiftLanguageModes: [.v6]
 )

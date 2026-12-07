@@ -10,6 +10,7 @@
 import Foundation
 import Combine
 
+/// The namespace of the settings shared by ``Defaults`` and the `Published` initializers of this package.
 public struct MisoDefaultsWrapper {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var _lockedUserDefaults = Set<UserDefaults>()
@@ -20,8 +21,11 @@ public struct MisoDefaultsWrapper {
         set { lock.lock(); defer { lock.unlock() }; _lockedUserDefaults = newValue }
     }
     
+    /// Holds the Combine subscriptions that save the `Published` properties of one `UserDefaults`.
     @available(OSX 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *)
     public class Cancellables {
+        /// The saving subscription of each key. A second `Published` on the same key replaces the first, which then
+        /// stops saving; removing an entry stops saving that key. Not synchronized.
         public var dict = [String:AnyCancellable]()
 
         private static let lock = NSLock()

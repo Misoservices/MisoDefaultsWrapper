@@ -9,10 +9,16 @@
 
 import Foundation
 
+/// A property wrapper that reads a value from `UserDefaults` once, at initialization, keeps it in memory, and writes
+/// it back each time the property is set.
+///
+/// The value is not observed: a change made directly in `UserDefaults`, or inside a stored reference type, is neither
+/// read back nor saved. Writes are skipped while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
 @propertyWrapper
 public struct Defaults<Value> {
     private let sink: (_ val: Value)->Void
     
+    /// The value held in memory. Setting it saves the new value to the store given at initialization.
     public var wrappedValue: Value {
         willSet {
             self.sink(newValue)
@@ -21,6 +27,11 @@ public struct Defaults<Value> {
 }
 
 public extension Defaults {
+    /// Wraps a property list value stored in `UserDefaults.standard`.
+    ///
+    /// - Parameters:
+    ///   - defaultValue: used when the key is absent or holds another type. It is not written until the property is set.
+    ///   - key: the `UserDefaults` key. `Value` must be a property list type; use `jsonKey:` for optionals and others.
     init(wrappedValue defaultValue: Value,
          key: String) {
         self.init(wrappedValue: defaultValue,
@@ -28,6 +39,12 @@ public extension Defaults {
                   userDefaults: .standard)
     }
 
+    /// Wraps a property list value stored in the given `UserDefaults`.
+    ///
+    /// - Parameters:
+    ///   - defaultValue: used when the key is absent or holds another type. It is not written until the property is set.
+    ///   - key: the `UserDefaults` key. `Value` must be a property list type; use `jsonKey:` for optionals and others.
+    ///   - userDefaults: the store; `nil` keeps the value in memory only.
     init(wrappedValue defaultValue: Value,
          key: String,
          userDefaults: UserDefaults?) {
@@ -47,6 +64,11 @@ public extension Defaults {
 }
 
 public extension Defaults where Value: Codable {
+    /// Wraps a `Codable` value stored as JSON data in `UserDefaults.standard`.
+    ///
+    /// - Parameters:
+    ///   - defaultValue: used when the key is absent or does not decode. It is not written until the property is set.
+    ///   - key: the `UserDefaults` key.
     init(wrappedValue defaultValue: Value,
          jsonKey key: String) {
         self.init(wrappedValue: defaultValue,
@@ -54,6 +76,12 @@ public extension Defaults where Value: Codable {
                   userDefaults: .standard)
     }
 
+    /// Wraps a `Codable` value stored as JSON data in the given `UserDefaults`.
+    ///
+    /// - Parameters:
+    ///   - defaultValue: used when the key is absent or does not decode. It is not written until the property is set.
+    ///   - key: the `UserDefaults` key.
+    ///   - userDefaults: the store; `nil` keeps the value in memory only.
     init(wrappedValue defaultValue: Value,
          jsonKey key: String,
          userDefaults: UserDefaults?) {
