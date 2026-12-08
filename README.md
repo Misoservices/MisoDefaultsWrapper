@@ -10,6 +10,18 @@ Compared to other UserDefaults wrapper, the MisoDefaultsWrapper doesn't try to b
 
 Since the data is kept in-memory, there is no registration involved either.
 
+### Installation
+
+Swift Package Manager, in `Package.swift`:
+
+```swift
+.package(url: "https://github.com/Misoservices/MisoDefaultsWrapper.git", from: "1.0.0"),
+```
+
+then add `"MisoDefaultsWrapper"` to your target's dependencies.
+
+Requirements: macOS 10.15, iOS 13, tvOS 13 or watchOS 6, and a Swift 6.2 toolchain (Xcode 26 or later) from 1.0.3 on.
+
 
 ### Published object
 
@@ -62,10 +74,10 @@ public var somethingBig = MyObservableObject()
 
 ### Disallow saving into a particular User Default
 
-```
+```swift
 import MisoDefaultsWrapper
 
-// Disllow saving until we know we can
+// Disallow saving until we know we can
 MisoDefaultsWrapper.lockedUserDefaults.insert(.standard)
 
 // Allow saving
