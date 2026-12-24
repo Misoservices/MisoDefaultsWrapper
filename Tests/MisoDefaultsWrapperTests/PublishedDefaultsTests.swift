@@ -48,6 +48,62 @@ final class PublishedDefaultsTests: XCTestCase {
         XCTAssertEqual(reloaded.item, Item(name: "b"))
     }
 
+    func testUnreadableValuesStayUntilAnAssignment() {
+        let (store, name) = makeStore()
+        defer { cleanUp(store, name) }
+        let unreadable = Data(#"{"title":"from a newer version"}"#.utf8)
+        store.set("text", forKey: "number")
+        store.set(unreadable, forKey: "item")
+        let model = Model(store: store)
+        XCTAssertEqual(model.number, 1)
+        XCTAssertEqual(model.item, Item(name: "a"))
+        XCTAssertEqual(store.object(forKey: "number") as? String, "text")
+        XCTAssertEqual(store.data(forKey: "item"), unreadable)
+        // The default value, assigned by the app, is saved like any other.
+        model.number = 1
+        model.item = Item(name: "a")
+        XCTAssertEqual(store.object(forKey: "number") as? Int, 1)
+        XCTAssertEqual(storedItem(store, "item"), Item(name: "a"))
+    }
+
+    func testJSONKeyKeepsAStoredValueThatIsNotData() {
+        let (store, name) = makeStore()
+        defer { cleanUp(store, name) }
+        store.set("text", forKey: "item")
+        let model = Model(store: store)
+        XCTAssertEqual(model.item, Item(name: "a"))
+        XCTAssertEqual(store.object(forKey: "item") as? String, "text")
+    }
+
+    func testReadableDataIsNotRewrittenAtCreation() {
+        let (store, name) = makeStore()
+        defer { cleanUp(store, name) }
+        let newer = Data(#"{"name":"b", "color":"red"}"#.utf8)
+        store.set(newer, forKey: "item")
+        let model = Model(store: store)
+        XCTAssertEqual(model.item, Item(name: "b"))
+        XCTAssertEqual(store.data(forKey: "item"), newer)
+    }
+
+    func testFailedEncodingKeepsTheStoredData() {
+        let (store, name) = makeStore()
+        defer { cleanUp(store, name) }
+        final class Ratio {
+            @Published var value: Double
+            init(store: UserDefaults) {
+                _value = Published(wrappedValue: 1, jsonKey: "ratio", userDefaults: store)
+            }
+        }
+        let unreadable = Data("text".utf8)
+        store.set(unreadable, forKey: "ratio")
+        let ratio = Ratio(store: store)
+        ratio.value = .infinity
+        XCTAssertEqual(ratio.value, .infinity)
+        XCTAssertEqual(store.data(forKey: "ratio"), unreadable)
+        ratio.value = 2
+        XCTAssertEqual(store.data(forKey: "ratio"), Data("2".utf8))
+    }
+
     func testCancellablesHoldOneSubscriptionPerKey() {
         let (store, name) = makeStore()
         defer { cleanUp(store, name) }

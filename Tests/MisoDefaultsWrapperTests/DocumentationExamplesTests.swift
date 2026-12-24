@@ -364,15 +364,15 @@ final class DocumentationExamplesTests: XCTestCase {
         XCTAssertEqual(Defaults(wrappedValue: 1.0, jsonKey: "ratio", userDefaults: store).wrappedValue, 2)
     }
 
-    func testPublishedReplacesUnreadableData() {
+    func testPublishedKeepsUnreadableData() {
         let store = UserDefaults(suiteName: "com.example.notes")!
         defer { MisoDefaultsWrapper.Cancellables.userDefaults[store] = nil }
         store.set("text", forKey: "count")
         store.set(Data("text".utf8), forKey: "size")
         let plain = Published(wrappedValue: 7, key: "count", userDefaults: store)
         let json = Published(wrappedValue: [1], jsonKey: "size", userDefaults: store)
-        XCTAssertEqual(store.object(forKey: "count") as? Int, 7)
-        XCTAssertEqual(store.data(forKey: "size"), Data("[1]".utf8))
+        XCTAssertEqual(store.object(forKey: "count") as? String, "text")
+        XCTAssertEqual(store.data(forKey: "size"), Data("text".utf8))
         withExtendedLifetime((plain, json)) {}
     }
 

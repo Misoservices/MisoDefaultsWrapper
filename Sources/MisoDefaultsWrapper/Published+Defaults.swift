@@ -24,11 +24,10 @@ public extension Published {
     /// print(UserDefaults.standard.bool(forKey: "library.showsHidden"))  // true
     /// ```
     ///
-    /// The initial value is saved at once, then every new value, unless the store is in
-    /// ``MisoDefaultsWrapper/lockedUserDefaults``. Each save happens on the thread that sets the property.
+    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that sets
+    /// the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
     ///
-    /// - Warning: because the initial value is saved at once, a stored value of another type is replaced by
-    ///   `defaultValue`.
+    /// A stored value of another type stays in the store until you set the property.
     ///
     /// - Important: `Value` must be a property list type: `String`, `Bool`, a number, `Date`, `Data`, or an array or
     ///   dictionary of these. With any other type, such as `URL`, a structure or a `nil` optional, the save raises an
@@ -63,11 +62,10 @@ public extension Published {
     /// preview.minutes = 5  // published only
     /// ```
     ///
-    /// The initial value is saved at once, then every new value, unless the store is in
-    /// ``MisoDefaultsWrapper/lockedUserDefaults``. Each save happens on the thread that sets the property.
+    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that sets
+    /// the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
     ///
-    /// - Warning: because the initial value is saved at once, a stored value of another type is replaced by
-    ///   `defaultValue`.
+    /// A stored value of another type stays in the store until you set the property.
     ///
     /// - Important: `Value` must be a property list type: `String`, `Bool`, a number, `Date`, `Data`, or an array or
     ///   dictionary of these. With any other type, such as `URL`, a structure or a `nil` optional, the save raises an
@@ -88,15 +86,20 @@ public extension Published {
             MisoDefaultsWrapper.Cancellables.userDefaults[userDefaults] = MisoDefaultsWrapper.Cancellables()
         }
         
-        let value = userDefaults.object(forKey: key) as? Value ?? defaultValue
+        let stored = userDefaults.object(forKey: key)
+        let value = stored as? Value ?? defaultValue
         
         self.init(initialValue: value)
         
-        MisoDefaultsWrapper.Cancellables.userDefaults[userDefaults]?.dict[key] = projectedValue.sink { val in
-            if !MisoDefaultsWrapper.lockedUserDefaults.contains(userDefaults) {
-                userDefaults.set(val, forKey: key)
+        // The publisher delivers the initial value first. Saving it would replace a stored value that cannot be read.
+        let isStored = stored != nil
+        MisoDefaultsWrapper.Cancellables.userDefaults[userDefaults]?.dict[key] = projectedValue
+            .dropFirst(isStored ? 1 : 0)
+            .sink { val in
+                if !MisoDefaultsWrapper.lockedUserDefaults.contains(userDefaults) {
+                    userDefaults.set(val, forKey: key)
+                }
             }
-        }
     }
 }
 
@@ -120,11 +123,11 @@ public extension Published where Value: Codable {
     /// print(reopened.tab)  // search
     /// ```
     ///
-    /// The initial value is saved at once, then every new value, unless the store is in
-    /// ``MisoDefaultsWrapper/lockedUserDefaults``. Each save happens on the thread that sets the property.
+    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that sets
+    /// the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
     ///
-    /// - Warning: because the initial value is saved at once, stored data that does not decode, for example after a
-    ///   change to the `Codable` type, is replaced by `defaultValue`.
+    /// Stored data that does not decode, for example after a change to the `Codable` type, stays in the store until you
+    /// set the property.
     ///
     /// The value is encoded with a default `JSONEncoder`. A value that it cannot encode, such as an infinite `Double`,
     /// is published and leaves the stored data as it was.
@@ -166,11 +169,11 @@ public extension Published where Value: Codable {
     /// print(reopened.filter.favoritesOnly)  // true
     /// ```
     ///
-    /// The initial value is saved at once, then every new value, unless the store is in
-    /// ``MisoDefaultsWrapper/lockedUserDefaults``. Each save happens on the thread that sets the property.
+    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that sets
+    /// the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
     ///
-    /// - Warning: because the initial value is saved at once, stored data that does not decode, for example after a
-    ///   change to the `Codable` type, is replaced by `defaultValue`.
+    /// Stored data that does not decode, for example after a change to the `Codable` type, stays in the store until you
+    /// set the property.
     ///
     /// The value is encoded with a default `JSONEncoder`. A value that it cannot encode, such as an infinite `Double`,
     /// is published and leaves the stored data as it was.
@@ -193,19 +196,24 @@ public extension Published where Value: Codable {
             MisoDefaultsWrapper.Cancellables.userDefaults[userDefaults] = MisoDefaultsWrapper.Cancellables()
         }
         
-        let json = userDefaults.object(forKey: key) as? Data
+        let stored = userDefaults.object(forKey: key)
+        let json = stored as? Data
         let decoder: JSONDecoder? = json != nil ? JSONDecoder() : nil
         let decodedJson = try? decoder?.decode(Value.self, from: json!)
         let value = decodedJson ?? defaultValue
         
         self.init(initialValue: value)
         
-        MisoDefaultsWrapper.Cancellables.userDefaults[userDefaults]?.dict[key] = projectedValue.sink { val in
-            if !MisoDefaultsWrapper.lockedUserDefaults.contains(userDefaults),
-                let json = try? JSONEncoder().encode(val) {
-                userDefaults.set(json, forKey: key)
+        // The publisher delivers the initial value first. Saving it would replace stored data that does not decode.
+        let isStored = stored != nil
+        MisoDefaultsWrapper.Cancellables.userDefaults[userDefaults]?.dict[key] = projectedValue
+            .dropFirst(isStored ? 1 : 0)
+            .sink { val in
+                if !MisoDefaultsWrapper.lockedUserDefaults.contains(userDefaults),
+                    let json = try? JSONEncoder().encode(val) {
+                    userDefaults.set(json, forKey: key)
+                }
             }
-        }
     }
 }
 

@@ -107,8 +107,8 @@ print(GameSettings(store: nil).level)   // 1
   `@Published`, only the last one created still saves.
 - **A change inside a class.** Only the assignment of the property is saved. Prefer a structure: a change to one of its
   fields sets the whole property.
-- **A `Codable` type that changed.** When the stored data no longer decodes, the property takes its default value.
-  ``Defaults`` leaves the old data in place until you set the property; `@Published` replaces it at once. Add new fields
-  as optionals, or write a decoder that accepts the old data.
+- **A `Codable` type that changed.** When the stored data no longer decodes, the property takes its default value,
+  and the old data stays in place until you set the property. Add new fields as optionals, or write a decoder that
+  accepts the old data.
 - **A lock on another instance.** `UserDefaults(suiteName:)` gives a new object at each call. Keep one, and use it both
   for the wrapper and for the lock.

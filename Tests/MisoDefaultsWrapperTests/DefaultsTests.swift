@@ -45,6 +45,26 @@ final class DefaultsTests: XCTestCase {
         XCTAssertNil(Defaults(wrappedValue: fallback, jsonKey: "k", userDefaults: store).wrappedValue)
     }
 
+    func testUnreadableValuesStayUntilAnAssignment() {
+        let (store, name) = makeStore()
+        defer { store.removePersistentDomain(forName: name) }
+        let unreadable = Data(#"{"title":"from a newer version"}"#.utf8)
+        store.set("text", forKey: "k")
+        store.set(unreadable, forKey: "j")
+        var plain = Defaults(wrappedValue: 1, key: "k", userDefaults: store)
+        var json = Defaults(wrappedValue: Item(name: "a"), jsonKey: "j", userDefaults: store)
+        XCTAssertEqual(plain.wrappedValue, 1)
+        XCTAssertEqual(json.wrappedValue, Item(name: "a"))
+        XCTAssertEqual(store.object(forKey: "k") as? String, "text")
+        XCTAssertEqual(store.data(forKey: "j"), unreadable)
+        // The default value, assigned by the app, is saved like any other.
+        plain.wrappedValue = 1
+        json.wrappedValue = Item(name: "a")
+        XCTAssertEqual(store.object(forKey: "k") as? Int, 1)
+        XCTAssertEqual(Defaults(wrappedValue: Item(name: "z"), jsonKey: "j", userDefaults: store).wrappedValue,
+                       Item(name: "a"))
+    }
+
     func testNilStoreKeepsValueInMemory() {
         var plain = Defaults(wrappedValue: 1, key: "k", userDefaults: nil)
         var json = Defaults(wrappedValue: Item(name: "a"), jsonKey: "k", userDefaults: nil)

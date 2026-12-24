@@ -5,6 +5,9 @@
 - README: installation and requirements.
 - DocC documentation: landing page, an article on saving preferences, and tested examples. The README is corrected on
   when a value is read and on values held in a class.
+- Fix: `@Published(key:)` and `@Published(jsonKey:)` no longer write to `UserDefaults` at creation when the key already
+  holds something. A stored value that cannot be read, for example JSON from a newer version of the app, was replaced by
+  the default value; it now stays until the app sets the property. An absent key still receives the default value.
 
 ## 1.0.3 (2026-12-07)
 
