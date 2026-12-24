@@ -3,6 +3,8 @@
 ## Unreleased
 
 - README: installation and requirements.
+- DocC documentation: landing page, an article on saving preferences, and tested examples. The README is corrected on
+  when a value is read and on values held in a class.
 
 ## 1.0.3 (2026-12-07)
 

@@ -4,11 +4,13 @@
 
 The goal of this yet-another defaults wrapper is to provide a very simple wrapper for any given data. The use-case being the preferences, as set by an application.
 
-It is not meant as a full synchronization system between multiple applications. As such, it reads individual objects on first request, and keeps them in memory. It then saves the data back to `UserDefaults` on write.
+It is not meant as a full synchronization system between multiple applications. As such, it reads each object once, when the property is created, and keeps it in memory. It then saves the data back to `UserDefaults` on write.
 
 Compared to other UserDefaults wrapper, the MisoDefaultsWrapper doesn't try to be fancy or all-encompassing. As such, there are two ways to create a key: through the `key:` parameter or the `jsonKey:` parameter. For simple values that are known to the `UserDefaults` system, the `key:` parameter is perfect. For more complex objects, including optionals, the `jsonKey:` parameter works its magic, as long as you implement your class or struct as `Codable`.
 
 Since the data is kept in-memory, there is no registration involved either.
+
+The full documentation, with examples, opens in Xcode with Product > Build Documentation.
 
 ### Installation
 
@@ -25,7 +27,7 @@ Requirements: macOS 10.15, iOS 13, tvOS 13 or watchOS 6, and a Swift 6.2 toolcha
 
 ### Published object
 
-An interesting part of the `Published` interface is knowing whenever an object has changed internally. If you want, you can make your object both `ObservableObject` and `Codable` to reap the rewards.
+`@Published` publishes and saves each new value assigned to the property. A change to a field of a structure counts as a new value. A change inside a class does not, even if the class is an `ObservableObject`: assign the property again to save it.
 
 
 ## Usage
@@ -62,13 +64,13 @@ public var activationRequest: Bool = false
 ```
 
 
-### Using Combine to publish an observable key
+### Using Combine to publish a `Codable` key
 
 ```swift
 import MisoDefaultsWrapper
 
 @Published(jsonKey: "somethingBig")
-public var somethingBig = MyObservableObject()
+public var somethingBig = MyCodableStruct()
 ```
 
 

@@ -14,26 +14,68 @@ import Combine
 public extension Published {
     /// Publishes a property list value saved in `UserDefaults.standard`.
     ///
+    /// ```swift
+    /// final class LibraryModel: ObservableObject {
+    ///     @Published(key: "library.showsHidden") var showsHidden = false
+    /// }
+    ///
+    /// let model = LibraryModel()
+    /// model.showsHidden = true
+    /// print(UserDefaults.standard.bool(forKey: "library.showsHidden"))  // true
+    /// ```
+    ///
     /// The initial value is saved at once, then every new value, unless the store is in
-    /// `MisoDefaultsWrapper.lockedUserDefaults`.
+    /// ``MisoDefaultsWrapper/lockedUserDefaults``. Each save happens on the thread that sets the property.
+    ///
+    /// - Warning: because the initial value is saved at once, a stored value of another type is replaced by
+    ///   `defaultValue`.
+    ///
+    /// - Important: `Value` must be a property list type: `String`, `Bool`, a number, `Date`, `Data`, or an array or
+    ///   dictionary of these. With any other type, such as `URL`, a structure or a `nil` optional, the save raises an
+    ///   Objective-C exception that ends the program. Use `jsonKey:` for these types.
     ///
     /// - Parameters:
     ///   - defaultValue: used when the key is absent or holds another type.
-    ///   - key: the `UserDefaults` key. `Value` must be a property list type; use `jsonKey:` for optionals and others.
+    ///   - key: the `UserDefaults` key.
     init(wrappedValue defaultValue: Value,
          key: String) {
         self.init(wrappedValue: defaultValue,
                   key: key,
                   userDefaults: .standard)
     }
+
     /// Publishes a property list value saved in the given `UserDefaults`.
     ///
+    /// ```swift
+    /// final class TimerModel: ObservableObject {
+    ///     @Published var minutes: Int
+    ///
+    ///     init(store: UserDefaults?) {
+    ///         _minutes = Published(wrappedValue: 25, key: "timer.minutes", userDefaults: store)
+    ///     }
+    /// }
+    ///
+    /// let store = UserDefaults(suiteName: "com.example.timer")
+    /// let model = TimerModel(store: store)
+    /// model.minutes = 50  // published, and saved in the suite
+    ///
+    /// let preview = TimerModel(store: nil)
+    /// preview.minutes = 5  // published only
+    /// ```
+    ///
     /// The initial value is saved at once, then every new value, unless the store is in
-    /// `MisoDefaultsWrapper.lockedUserDefaults`.
+    /// ``MisoDefaultsWrapper/lockedUserDefaults``. Each save happens on the thread that sets the property.
+    ///
+    /// - Warning: because the initial value is saved at once, a stored value of another type is replaced by
+    ///   `defaultValue`.
+    ///
+    /// - Important: `Value` must be a property list type: `String`, `Bool`, a number, `Date`, `Data`, or an array or
+    ///   dictionary of these. With any other type, such as `URL`, a structure or a `nil` optional, the save raises an
+    ///   Objective-C exception that ends the program. Use `jsonKey:` for these types.
     ///
     /// - Parameters:
     ///   - defaultValue: used when the key is absent or holds another type.
-    ///   - key: the `UserDefaults` key. `Value` must be a property list type; use `jsonKey:` for optionals and others.
+    ///   - key: the `UserDefaults` key.
     ///   - userDefaults: the store; `nil` publishes the default value and saves nothing.
     init(wrappedValue defaultValue: Value,
          key: String,
@@ -62,8 +104,33 @@ public extension Published {
 public extension Published where Value: Codable {
     /// Publishes a `Codable` value saved as JSON data in `UserDefaults.standard`.
     ///
+    /// ```swift
+    /// enum Tab: String, Codable {
+    ///     case home, search, profile
+    /// }
+    ///
+    /// final class NavigationModel: ObservableObject {
+    ///     @Published(jsonKey: "navigation.tab") var tab = Tab.home
+    /// }
+    ///
+    /// let model = NavigationModel()
+    /// model.tab = .search
+    ///
+    /// let reopened = NavigationModel()
+    /// print(reopened.tab)  // search
+    /// ```
+    ///
     /// The initial value is saved at once, then every new value, unless the store is in
-    /// `MisoDefaultsWrapper.lockedUserDefaults`.
+    /// ``MisoDefaultsWrapper/lockedUserDefaults``. Each save happens on the thread that sets the property.
+    ///
+    /// - Warning: because the initial value is saved at once, stored data that does not decode, for example after a
+    ///   change to the `Codable` type, is replaced by `defaultValue`.
+    ///
+    /// The value is encoded with a default `JSONEncoder`. A value that it cannot encode, such as an infinite `Double`,
+    /// is published and leaves the stored data as it was.
+    ///
+    /// When `Value` is a class, only the assignment of a new object is published and saved, not a change inside the
+    /// object.
     ///
     /// - Parameters:
     ///   - defaultValue: used when the key is absent or does not decode.
@@ -74,10 +141,42 @@ public extension Published where Value: Codable {
                   jsonKey: key,
                   userDefaults: .standard)
     }
+
     /// Publishes a `Codable` value saved as JSON data in the given `UserDefaults`.
     ///
+    /// ```swift
+    /// struct Filter: Codable {
+    ///     var text = ""
+    ///     var favoritesOnly = false
+    /// }
+    ///
+    /// final class SearchModel: ObservableObject {
+    ///     @Published var filter: Filter
+    ///
+    ///     init(store: UserDefaults?) {
+    ///         _filter = Published(wrappedValue: Filter(), jsonKey: "search.filter", userDefaults: store)
+    ///     }
+    /// }
+    ///
+    /// let store = UserDefaults(suiteName: "com.example.search")
+    /// let model = SearchModel(store: store)
+    /// model.filter.favoritesOnly = true  // saves the whole filter
+    ///
+    /// let reopened = SearchModel(store: store)
+    /// print(reopened.filter.favoritesOnly)  // true
+    /// ```
+    ///
     /// The initial value is saved at once, then every new value, unless the store is in
-    /// `MisoDefaultsWrapper.lockedUserDefaults`.
+    /// ``MisoDefaultsWrapper/lockedUserDefaults``. Each save happens on the thread that sets the property.
+    ///
+    /// - Warning: because the initial value is saved at once, stored data that does not decode, for example after a
+    ///   change to the `Codable` type, is replaced by `defaultValue`.
+    ///
+    /// The value is encoded with a default `JSONEncoder`. A value that it cannot encode, such as an infinite `Double`,
+    /// is published and leaves the stored data as it was.
+    ///
+    /// When `Value` is a class, only the assignment of a new object is published and saved, not a change inside the
+    /// object.
     ///
     /// - Parameters:
     ///   - defaultValue: used when the key is absent or does not decode.
