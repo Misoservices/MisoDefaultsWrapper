@@ -13,11 +13,14 @@ published (`@Published`) or not (`@Defaults`).
 | --- | --- | --- |
 | `String`, `Bool`, a number, `Date`, `Data` | `key:` | The value itself |
 | An array or a dictionary of these | `key:` | The value itself |
-| An optional | `jsonKey:` | JSON data |
-| `URL`, an enumeration, a structure, a class | `jsonKey:` | JSON data |
+| `URL` | `key:` | A path for a file, an archive for any other URL, as `UserDefaults` does |
+| An optional of these, `nil` by default | `key:` | The value itself; no key for `nil` |
+| An optional with another default value | `jsonKey:` | JSON data |
+| An enumeration, a structure, a class | `jsonKey:` | JSON data |
 
 A value stored with `key:` can be read by any other code that uses `UserDefaults`. A value stored with `jsonKey:` is a
-`Data` object, and its type must be `Codable`.
+`Data` object, and its type must be `Codable`. The two do not read each other's data: do not change the parameter of a
+property that is already in use.
 
 ```swift
 enum Theme: String, Codable {
@@ -28,7 +31,7 @@ struct AppearanceSettings {
     @Defaults(key: "appearance.accent") var accent = "blue"
     @Defaults(key: "appearance.recentColors") var recentColors = ["red", "green"]
     @Defaults(jsonKey: "appearance.theme") var theme = Theme.light
-    @Defaults(jsonKey: "appearance.background") var background: URL? = nil
+    @Defaults(key: "appearance.background") var background: URL? = nil
 }
 
 var settings = AppearanceSettings()
@@ -101,8 +104,11 @@ print(GameSettings(store: nil).level)   // 1
 
 ### Avoid the common traps
 
-- **An optional, a URL or a structure with `key:`.** The compiler accepts it, but saving a value that is not a property
-  list raises an exception that ends the program. Use `jsonKey:`.
+- **An enumeration or a structure with `key:`.** The compiler accepts it, but the value is not a property list: it stays
+  in memory, is not saved, and an error in the log says so. Use `jsonKey:`. The same applies to an array or a dictionary
+  that contains such a value, or a `nil`.
+- **An optional with `key:` and a default value.** An absent key means `nil`, not the default value. Use `jsonKey:`,
+  which stores `nil` as a value.
 - **Two properties on the same key.** Each keeps its own copy in memory and does not see the changes of the other. With
   `@Published`, only the last one created still saves.
 - **A change inside a class.** Only the assignment of the property is saved. Prefer a structure: a change to one of its

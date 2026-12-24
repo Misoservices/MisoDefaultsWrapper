@@ -24,14 +24,15 @@ public extension Published {
     /// print(UserDefaults.standard.bool(forKey: "library.showsHidden"))  // true
     /// ```
     ///
-    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that sets
-    /// the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
+    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that
+    /// sets the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
     ///
     /// A stored value of another type stays in the store until you set the property.
     ///
-    /// - Important: `Value` must be a property list type: `String`, `Bool`, a number, `Date`, `Data`, or an array or
-    ///   dictionary of these. With any other type, such as `URL`, a structure or a `nil` optional, the save raises an
-    ///   Objective-C exception that ends the program. Use `jsonKey:` for these types.
+    /// `Value` must be a property list type (`String`, `Bool`, a number, `Date`, `Data`, or an array or dictionary of
+    /// these), a `URL`, or an optional of one of them. For an optional, setting `nil` removes the key, and an absent
+    /// key gives `nil`, not `defaultValue`. A value of any other type is published but not saved, with an error in the
+    /// log: use `jsonKey:` for it.
     ///
     /// - Parameters:
     ///   - defaultValue: used when the key is absent or holds another type.
@@ -62,14 +63,15 @@ public extension Published {
     /// preview.minutes = 5  // published only
     /// ```
     ///
-    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that sets
-    /// the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
+    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that
+    /// sets the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
     ///
     /// A stored value of another type stays in the store until you set the property.
     ///
-    /// - Important: `Value` must be a property list type: `String`, `Bool`, a number, `Date`, `Data`, or an array or
-    ///   dictionary of these. With any other type, such as `URL`, a structure or a `nil` optional, the save raises an
-    ///   Objective-C exception that ends the program. Use `jsonKey:` for these types.
+    /// `Value` must be a property list type (`String`, `Bool`, a number, `Date`, `Data`, or an array or dictionary of
+    /// these), a `URL`, or an optional of one of them. For an optional, setting `nil` removes the key, and an absent
+    /// key gives `nil`, not `defaultValue`. A value of any other type is published but not saved, with an error in the
+    /// log: use `jsonKey:` for it.
     ///
     /// - Parameters:
     ///   - defaultValue: used when the key is absent or holds another type.
@@ -87,7 +89,7 @@ public extension Published {
         }
         
         let stored = userDefaults.object(forKey: key)
-        let value = stored as? Value ?? defaultValue
+        let value = userDefaults.propertyListValue(stored, forKey: key) ?? defaultValue
         
         self.init(initialValue: value)
         
@@ -97,7 +99,7 @@ public extension Published {
             .dropFirst(isStored ? 1 : 0)
             .sink { val in
                 if !MisoDefaultsWrapper.lockedUserDefaults.contains(userDefaults) {
-                    userDefaults.set(val, forKey: key)
+                    userDefaults.setPropertyListValue(val, forKey: key)
                 }
             }
     }
@@ -123,8 +125,8 @@ public extension Published where Value: Codable {
     /// print(reopened.tab)  // search
     /// ```
     ///
-    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that sets
-    /// the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
+    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that
+    /// sets the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
     ///
     /// Stored data that does not decode, for example after a change to the `Codable` type, stays in the store until you
     /// set the property.
@@ -169,8 +171,8 @@ public extension Published where Value: Codable {
     /// print(reopened.filter.favoritesOnly)  // true
     /// ```
     ///
-    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that sets
-    /// the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
+    /// When the key is absent, the default value is saved at once. Then every new value is saved, on the thread that
+    /// sets the property. Nothing is saved while the store is in ``MisoDefaultsWrapper/lockedUserDefaults``.
     ///
     /// Stored data that does not decode, for example after a change to the `Codable` type, stays in the store until you
     /// set the property.

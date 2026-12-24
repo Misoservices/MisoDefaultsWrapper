@@ -268,7 +268,7 @@ final class DocumentationExamplesTests: XCTestCase {
             @Defaults(key: "appearance.accent") var accent = "blue"
             @Defaults(key: "appearance.recentColors") var recentColors = ["red", "green"]
             @Defaults(jsonKey: "appearance.theme") var theme = Theme.light
-            @Defaults(jsonKey: "appearance.background") var background: URL? = nil
+            @Defaults(key: "appearance.background") var background: URL? = nil
         }
 
         var settings = AppearanceSettings()

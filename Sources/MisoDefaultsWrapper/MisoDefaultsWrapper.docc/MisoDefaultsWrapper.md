@@ -23,7 +23,7 @@ There are two ways to declare a saved property:
 - `@Published(key:)` and `@Published(jsonKey:)`, added to Combine's `Published`, also refresh the SwiftUI views that
   observe the object.
 
-Both take a `key:` for a property list value such as a string or a number, or a `jsonKey:` for an optional or any other
+Both take a `key:` for a URL or a property list value such as a string or a number, or a `jsonKey:` for any other
 `Codable` value. Read <doc:SavingPreferences> to choose, and for the traps to avoid.
 
 The package is made for the preferences that one app sets. It does not synchronize several processes, and it does not

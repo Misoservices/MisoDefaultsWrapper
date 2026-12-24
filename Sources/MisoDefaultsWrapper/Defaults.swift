@@ -26,8 +26,8 @@ import Foundation
 /// print(reopened.theme)     // light, the default value
 /// ```
 ///
-/// Use a `key:` initializer for a property list type, and a `jsonKey:` initializer for an optional or any other
-/// `Codable` type. <doc:SavingPreferences> compares them.
+/// Use a `key:` initializer for a property list type or a `URL`, and a `jsonKey:` initializer for any other `Codable`
+/// type. <doc:SavingPreferences> compares them.
 ///
 /// The value is not observed: a change made directly in `UserDefaults`, by another wrapper on the same key, or inside a
 /// stored reference type, is neither read back nor saved. Setting the property does not refresh a SwiftUI view either;
@@ -55,8 +55,8 @@ public struct Defaults<Value> {
     /// The value held in memory. Setting it saves the new value to the store given at initialization.
     ///
     /// The save happens at once, on the calling thread. Changing the value in place, for example appending to an array,
-    /// saves the whole value again. When the save is skipped (locked store, no store, or a value that JSON cannot
-    /// encode) the new value is still kept in memory.
+    /// saves the whole value again. When the save is skipped (locked store, no store, or a value that cannot
+    /// be stored) the new value is still kept in memory.
     public var wrappedValue: Value {
         willSet {
             self.sink(newValue)
@@ -78,10 +78,10 @@ public extension Defaults {
     /// print(UserDefaults.standard.double(forKey: "player.volume"))  // 0.5
     /// ```
     ///
-    /// - Important: `Value` must be a property list type: `String`, `Bool`, a number, `Date`, `Data`, or an array or
-    ///   dictionary of these. With any other type, such as `URL` or a structure, setting the property raises an
-    ///   Objective-C exception that ends the program. Do not use an optional either: an absent key gives `nil` instead
-    ///   of `defaultValue`, and setting `nil` raises the same exception. Use `jsonKey:` for these types.
+    /// `Value` must be a property list type (`String`, `Bool`, a number, `Date`, `Data`, or an array or dictionary of
+    /// these), a `URL`, or an optional of one of them. For an optional, setting `nil` removes the key, and an absent
+    /// key gives `nil`, not `defaultValue`. A value of any other type is kept in memory but not saved, with an
+    /// error in the log: use `jsonKey:` for it.
     ///
     /// - Parameters:
     ///   - defaultValue: used when the key is absent or holds another type. It is not written until the property is
@@ -114,10 +114,10 @@ public extension Defaults {
     /// preview.sortOrder = "size"    // kept in memory only
     /// ```
     ///
-    /// - Important: `Value` must be a property list type: `String`, `Bool`, a number, `Date`, `Data`, or an array or
-    ///   dictionary of these. With any other type, such as `URL` or a structure, setting the property raises an
-    ///   Objective-C exception that ends the program. Do not use an optional either: an absent key gives `nil` instead
-    ///   of `defaultValue`, and setting `nil` raises the same exception. Use `jsonKey:` for these types.
+    /// `Value` must be a property list type (`String`, `Bool`, a number, `Date`, `Data`, or an array or dictionary of
+    /// these), a `URL`, or an optional of one of them. For an optional, setting `nil` removes the key, and an absent
+    /// key gives `nil`, not `defaultValue`. A value of any other type is kept in memory but not saved, with an
+    /// error in the log: use `jsonKey:` for it.
     ///
     /// - Parameters:
     ///   - defaultValue: used when the key is absent or holds another type. It is not written until the property is
@@ -132,11 +132,12 @@ public extension Defaults {
             self.wrappedValue = defaultValue
             return
         }
-        self.wrappedValue = userDefaults.object(forKey: key) as? Value ?? defaultValue
+        let stored = userDefaults.object(forKey: key)
+        self.wrappedValue = userDefaults.propertyListValue(stored, forKey: key) ?? defaultValue
         
         self.sink = { (newValue: Value) in
             if !MisoDefaultsWrapper.lockedUserDefaults.contains(userDefaults) {
-                userDefaults.set(newValue, forKey: key)
+                userDefaults.setPropertyListValue(newValue, forKey: key)
             }
         }
     }

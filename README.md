@@ -6,7 +6,7 @@ The goal of this yet-another defaults wrapper is to provide a very simple wrappe
 
 It is not meant as a full synchronization system between multiple applications. As such, it reads each object once, when the property is created, and keeps it in memory. It then saves the data back to `UserDefaults` on write.
 
-Compared to other UserDefaults wrapper, the MisoDefaultsWrapper doesn't try to be fancy or all-encompassing. As such, there are two ways to create a key: through the `key:` parameter or the `jsonKey:` parameter. For simple values that are known to the `UserDefaults` system, the `key:` parameter is perfect. For more complex objects, including optionals, the `jsonKey:` parameter works its magic, as long as you implement your class or struct as `Codable`.
+Compared to other UserDefaults wrapper, the MisoDefaultsWrapper doesn't try to be fancy or all-encompassing. As such, there are two ways to create a key: through the `key:` parameter or the `jsonKey:` parameter. For simple values that are known to the `UserDefaults` system, the `key:` parameter is perfect. It also takes a `URL`, and an optional whose default value is `nil`. For more complex objects, the `jsonKey:` parameter works its magic, as long as you implement your class or struct as `Codable`.
 
 Since the data is kept in-memory, there is no registration involved either.
 
@@ -44,7 +44,7 @@ public var mySimpleObject = "A Simple Text"
 
 ### Storing a key in json
 
-As bonus, you can use optionals in json
+The value can be an optional, with any default value: `nil` is stored too.
 
 ```swift
 import MisoDefaultsWrapper
